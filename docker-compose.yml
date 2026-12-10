@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: skillloop
+      POSTGRES_PASSWORD: skillloop  # local development only
+      POSTGRES_DB: skillloop
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skillloop"]
+      interval: 2s
+      retries: 15
+
+  web:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      DATABASE_URL: postgresql://skillloop:skillloop@db:5432/skillloop
+      SECRET_KEY: ${SECRET_KEY:-local-dev-only-not-secret}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

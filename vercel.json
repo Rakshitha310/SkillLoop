@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "wsgi.py": { "excludeFiles": "{tests/**,migrations/**,seed.py}" }
+  }
+}
