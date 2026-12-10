@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Hi, {{ current_user.username }}</h1>
+
+<section class="panel">
+  <h2>Swap matches</h2>
+  <p class="muted">People who offer something you want to learn <em>and</em> want to learn something you offer.</p>
+  {% for m in matches %}
+    <div class="match">
+      <h3>{{ m.user.username }}</h3>
+      <p><strong>Can teach you:</strong>
+        {% for p in m.they_offer %}<a href="{{ url_for('posts.detail', post_id=p.id) }}">{{ p.title }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>
+      <p><strong>Wants to learn:</strong>
+        {% for p in m.they_request %}<a href="{{ url_for('posts.detail', post_id=p.id) }}">{{ p.title }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>
+    </div>
+  {% else %}
+    <p>No two-way matches yet. Post at least one offer and one request to get matched.</p>
+  {% endfor %}
+</section>
+
+<section class="panel">
+  <h2>Incoming session requests</h2>
+  {% if incoming %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>From</th><th>Post</th><th>Message</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for r in incoming %}
+      <tr>
+        <td>{{ r.requester.username }}</td>
+        <td><a href="{{ url_for('posts.detail', post_id=r.post.id) }}">{{ r.post.title }}</a></td>
+        <td>{{ r.message }}</td>
+        <td>{{ status(r.status) }}</td>
+        <td class="nowrap">
+          {% if r.status == 'pending' %}
+            {% for action in ('accept', 'decline') %}
+            <form method="post" action="{{ url_for('sessions.respond', request_id=r.id, action=action) }}" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-small {{ 'btn-danger' if action == 'decline' }}" type="submit">{{ action|capitalize }}</button>
+            </form>
+            {% endfor %}
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="muted">No requests yet.</p>{% endif %}
+</section>
+
+<section class="panel">
+  <h2>Outgoing session requests</h2>
+  {% if outgoing %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>To</th><th>Post</th><th>Message</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for r in outgoing %}
+      <tr>
+        <td>{{ r.post.owner.username }}</td>
+        <td><a href="{{ url_for('posts.detail', post_id=r.post.id) }}">{{ r.post.title }}</a></td>
+        <td>{{ r.message }}</td>
+        <td>{{ status(r.status) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="muted">You haven't requested any sessions. <a href="{{ url_for('posts.browse') }}">Browse skills</a>.</p>{% endif %}
+</section>
+
+<section class="panel">
+  <h2>My posts</h2>
+  {% for p in my_posts %}
+    <div class="row">
+      <span class="tag tag-{{ p.kind }}">{{ p.kind }}</span>
+      <a href="{{ url_for('posts.detail', post_id=p.id) }}">{{ p.title }}</a>
+      <span class="muted">{{ p.category }}</span>
+      <a class="push" href="{{ url_for('posts.edit', post_id=p.id) }}">Edit</a>
+    </div>
+  {% else %}
+    <p class="muted">You have no posts yet. <a href="{{ url_for('posts.new') }}">Create one</a>.</p>
+  {% endfor %}
+</section>
+{% endblock %}
