@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block title %}{{ post.title }}{% endblock %}
+{% block content %}
+<article class="panel">
+  <div class="tags">
+    <span class="tag tag-{{ post.kind }}">{{ post.kind }}</span>
+    <span class="tag">{{ post.category }}</span>
+    <span class="tag">{{ post.level }}</span>
+  </div>
+  <h1>{{ post.title }}</h1>
+  <p class="meta">Posted by <strong>{{ post.owner.username }}</strong> on {{ post.created_at.strftime('%d %b %Y') }}</p>
+  <p class="description">{{ post.description }}</p>
+  <dl class="details">
+    <dt>Mode</dt><dd>{{ post.mode|capitalize }}</dd>
+    <dt>Location</dt><dd>{{ post.location or 'Not specified' }}</dd>
+    <dt>Availability</dt><dd>{{ post.availability }}</dd>
+  </dl>
+
+  {% if current_user.is_authenticated and current_user.id == post.user_id %}
+    <div class="actions">
+      <a class="btn btn-outline" href="{{ url_for('posts.edit', post_id=post.id) }}">Edit</a>
+      <form method="post" action="{{ url_for('posts.delete', post_id=post.id) }}" class="inline"
+            onsubmit="return confirm('Delete this post?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-danger" type="submit">Delete</button>
+      </form>
+    </div>
+  {% endif %}
+</article>
+
+{% if can_request %}
+  <section class="panel">
+    <h2>Request a session with {{ post.owner.username }}</h2>
+    <form method="post" action="{{ url_for('sessions.create', post_id=post.id) }}" novalidate>
+      {{ form.hidden_tag() }}
+      {{ field(form.message, rows=4) }}
+      {{ form.submit(class='btn') }}
+    </form>
+  </section>
+{% elif current_user.is_authenticated and current_user.id != post.user_id %}
+  <p class="muted">You have a pending session request for this post. Track it on your <a href="{{ url_for('main.dashboard') }}">dashboard</a>.</p>
+{% elif not current_user.is_authenticated %}
+  <p class="muted"><a href="{{ url_for('auth.login', next=request.path) }}">Log in</a> to request a session.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import post_card %}
+{% block title %}Browse{% endblock %}
+{% block content %}
+<h1>Browse skills</h1>
+<form class="filters" method="get" action="{{ url_for('posts.browse') }}" role="search">
+  <input type="search" name="q" value="{{ filters.q }}" placeholder="Search titles and descriptions" aria-label="Keyword">
+  <select name="category" aria-label="Category">
+    <option value="">All categories</option>
+    {% for c in categories %}<option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+  </select>
+  <select name="kind" aria-label="Type">
+    <option value="">Offers and requests</option>
+    {% for k in kinds %}<option value="{{ k }}" {% if filters.kind == k %}selected{% endif %}>{{ k|capitalize }}s</option>{% endfor %}
+  </select>
+  <select name="mode" aria-label="Mode">
+    <option value="">Any mode</option>
+    {% for m in modes %}<option value="{{ m }}" {% if filters.mode == m %}selected{% endif %}>{{ m|capitalize }}</option>{% endfor %}
+  </select>
+  <button class="btn" type="submit">Search</button>
+  <a class="btn btn-outline" href="{{ url_for('posts.browse') }}">Clear</a>
+</form>
+
+<p class="muted">{{ pagination.total }} post{{ '' if pagination.total == 1 else 's' }} found</p>
+<div class="grid">
+  {% for post in pagination.items %}{{ post_card(post) }}{% else %}<p class="muted">Nothing matches those filters yet.</p>{% endfor %}
+</div>
+
+{% if pagination.pages > 1 %}
+<nav class="pagination" aria-label="Pages">
+  {% if pagination.has_prev %}<a href="{{ url_for('posts.browse', page=pagination.prev_num, **filters) }}">&larr; Previous</a>{% endif %}
+  <span>Page {{ pagination.page }} of {{ pagination.pages }}</span>
+  {% if pagination.has_next %}<a href="{{ url_for('posts.browse', page=pagination.next_num, **filters) }}">Next &rarr;</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}
