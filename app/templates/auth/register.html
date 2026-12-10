@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "_macros.html" import form_fields %}
+{% block title %}Sign up{% endblock %}
+{% block content %}
+<div class="panel narrow">
+  <h1>Create your account</h1>
+  <form method="post" novalidate>{{ form_fields(form) }}</form>
+  <p class="muted">Already a member? <a href="{{ url_for('auth.login') }}">Log in</a>.</p>
+</div>
+{% endblock %}
