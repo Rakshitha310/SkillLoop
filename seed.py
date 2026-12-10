@@ -1,0 +1,146 @@
+"""Load demo data: 15 users, 40 posts, a few session requests.
+
+Usage:  python seed.py          (skips if users already exist)
+        python seed.py --reset  (drops all data first)
+Every demo user's password is "password123".
+"""
+import sys
+
+from sqlalchemy import select
+
+from app import create_app
+from app.extensions import db
+from app.models import Post, SessionRequest, User
+
+DEMO_PASSWORD = "password123"
+
+USERS = ["maria_g", "james_k", "priya_s", "tom_baker", "aiko_t", "lena_m", "david_o", "sofia_r",
+         "omar_h", "chloe_w", "lucas_b", "nina_p", "ben_c", "fatima_a", "ravi_n"]
+
+# (username, kind, title, category, level, mode, location, availability, description)
+POSTS = [
+    ("maria_g", "offer", "Spanish conversation for travellers", "Languages", "beginner", "both", "Madrid / online",
+     "Weekday evenings", "Native speaker from Madrid. We'll practise ordering food, asking directions and small talk so you feel confident on your next trip."),
+    ("maria_g", "request", "Guitar for complete beginners", "Music", "beginner", "in-person", "Bloomington, IN",
+     "Saturday mornings", "I own an acoustic guitar that has been gathering dust. I'd love to learn a few chords and strumming patterns."),
+    ("maria_g", "offer", "Salsa dancing fundamentals", "Fitness", "beginner", "in-person", "Bloomington, IN",
+     "Friday evenings", "Learn the basic step, turns and how to lead or follow. No partner needed, just comfortable shoes."),
+    ("james_k", "offer", "Acoustic guitar lessons", "Music", "intermediate", "both", "Bloomington, IN",
+     "Weekends", "Fifteen years of playing folk and pop. I teach chords, rhythm and your first full songs in a relaxed way."),
+    ("james_k", "request", "Spanish conversation practice", "Languages", "beginner", "online", None,
+     "Tuesday or Thursday evenings", "I did two years of Spanish at school and forgot most of it. Looking for patient conversation practice."),
+    ("priya_s", "offer", "Python programming fundamentals", "Programming", "beginner", "online", None,
+     "Sunday afternoons", "Software engineer happy to teach variables, loops, functions and small projects like a budget tracker."),
+    ("priya_s", "request", "Sourdough bread baking", "Cooking", "beginner", "in-person", "Indianapolis, IN",
+     "Flexible on weekends", "I've killed three starters already. I want to understand feeding schedules and get a decent open crumb."),
+    ("priya_s", "request", "Spanish for everyday situations", "Languages", "beginner", "online", None,
+     "Weekday lunchtimes", "Planning a trip to Mexico next year and want enough Spanish to get around."),
+    ("tom_baker", "offer", "Sourdough bread from scratch", "Cooking", "intermediate", "in-person", "Indianapolis, IN",
+     "Saturday mornings", "Home baker for eight years. I'll give you some of my starter and walk you through a full bake."),
+    ("tom_baker", "request", "Python for data analysis", "Programming", "beginner", "online", None,
+     "Weeknights after 7pm", "I run a small bakery and want to analyse sales spreadsheets with Python and pandas."),
+    ("tom_baker", "offer", "Knife skills for home cooks", "Cooking", "beginner", "in-person", "Indianapolis, IN",
+     "Sunday afternoons", "Chopping, dicing and julienne without losing a finger, plus how to keep your knives sharp."),
+    ("aiko_t", "offer", "Japanese for beginners", "Languages", "beginner", "online", None,
+     "Weekday mornings (EST)", "Hiragana, katakana and polite everyday phrases. Lessons are structured but fun."),
+    ("aiko_t", "request", "Watercolour painting", "Art", "beginner", "both", "Chicago, IL",
+     "Weekends", "I'd like to paint simple landscapes and understand how to layer washes."),
+    ("lena_m", "offer", "Watercolour landscapes", "Art", "intermediate", "both", "Chicago, IL",
+     "Sunday mornings", "I paint every week and love teaching wet-on-wet skies, trees and water reflections."),
+    ("lena_m", "request", "Japanese reading and kanji", "Languages", "intermediate", "online", None,
+     "Evenings", "I know basic hiragana and want help reading simple manga and signs."),
+    ("lena_m", "offer", "Urban sketching in ink", "Art", "beginner", "in-person", "Chicago, IL",
+     "Saturday afternoons", "Grab a sketchbook and pen, and we'll draw street scenes together around the Loop."),
+    ("david_o", "offer", "Strength training form check", "Fitness", "advanced", "in-person", "Bloomington, IN",
+     "Early mornings", "Certified coach. I'll check your squat, deadlift and bench form and build you a simple programme."),
+    ("david_o", "request", "Piano for adults", "Music", "beginner", "both", "Bloomington, IN",
+     "Evenings", "Always wanted to play piano. I have a keyboard at home and can practise daily."),
+    ("david_o", "request", "Meal prep and nutrition", "Cooking", "beginner", "online", None,
+     "Sunday afternoons", "Looking for tips on cooking healthy, high-protein meals for the week in one session."),
+    ("sofia_r", "offer", "Piano lessons for adult learners", "Music", "intermediate", "both", "Bloomington, IN",
+     "Weekday evenings", "Classically trained pianist. We'll start with reading music and simple pieces you actually enjoy."),
+    ("sofia_r", "request", "Strength training plan", "Fitness", "beginner", "in-person", "Bloomington, IN",
+     "Mornings", "I want to start lifting safely and need someone to show me the basics."),
+    ("sofia_r", "offer", "Music theory for songwriters", "Music", "intermediate", "online", None,
+     "Weekends", "Chord progressions, keys and melody writing explained without the jargon."),
+    ("omar_h", "offer", "Arabic calligraphy", "Art", "intermediate", "in-person", "Detroit, MI",
+     "Saturday afternoons", "Learn the Naskh script with a reed pen. All materials provided for the first session."),
+    ("omar_h", "request", "Web development with JavaScript", "Programming", "beginner", "online", None,
+     "Evenings", "I want to build a simple portfolio site for my calligraphy and understand how it works."),
+    ("omar_h", "offer", "Arabic for beginners", "Languages", "beginner", "online", None,
+     "Weekday evenings", "Alphabet, pronunciation and greetings in Modern Standard Arabic."),
+    ("chloe_w", "offer", "JavaScript and web development", "Programming", "intermediate", "online", None,
+     "Weekends", "Front-end developer. HTML, CSS and JavaScript from zero to a deployed website."),
+    ("chloe_w", "request", "French pronunciation", "Languages", "beginner", "online", None,
+     "Weekday evenings", "I can read some French but my accent is terrible. Want help sounding natural."),
+    ("chloe_w", "request", "Running your first 10K", "Fitness", "beginner", "in-person", "Chicago, IL",
+     "Early mornings", "Looking for a running buddy or coach to help me train for a 10K in spring."),
+    ("lucas_b", "offer", "French conversation and pronunciation", "Languages", "intermediate", "online", None,
+     "Flexible", "Native speaker from Lyon. Relaxed conversation with gentle corrections on pronunciation."),
+    ("lucas_b", "request", "Yoga for flexibility", "Fitness", "beginner", "both", "Columbus, OH",
+     "Mornings", "Desk job has made me very stiff. I want a short routine I can do at home."),
+    ("nina_p", "offer", "Vinyasa yoga flow", "Fitness", "intermediate", "both", "Columbus, OH",
+     "Weekday mornings", "Registered yoga teacher. Gentle flows that build strength and flexibility for any body."),
+    ("nina_p", "request", "Knitting a simple scarf", "Crafts", "beginner", "in-person", "Columbus, OH",
+     "Weekend afternoons", "I bought yarn and needles and need someone to teach me casting on and the basic stitches."),
+    ("ben_c", "offer", "Excel and personal budgeting", "Business", "intermediate", "online", None,
+     "Evenings", "Accountant by day. Build a budget spreadsheet with formulas, charts and pivot tables."),
+    ("ben_c", "request", "Thai cooking at home", "Cooking", "beginner", "in-person", "Bloomington, IN",
+     "Weekends", "I love green curry and pad thai and want to stop ordering takeaway every week."),
+    ("ben_c", "offer", "Pitching to investors", "Business", "advanced", "online", None,
+     "By arrangement", "I've helped five startups raise seed funding. Let's sharpen your pitch deck and story."),
+    ("fatima_a", "offer", "Moroccan cooking", "Cooking", "intermediate", "in-person", "Detroit, MI",
+     "Sunday afternoons", "Tagines, couscous and mint tea the way my grandmother made them."),
+    ("fatima_a", "request", "Portrait photography", "Art", "beginner", "both", "Detroit, MI",
+     "Weekends", "I have a DSLR and want to take better portraits of my family in natural light."),
+    ("ravi_n", "offer", "Portrait photography with natural light", "Art", "advanced", "both", "Detroit, MI",
+     "Weekend mornings", "Professional photographer. Composition, lighting and posing for flattering portraits."),
+    ("ravi_n", "request", "Public speaking confidence", "Business", "beginner", "online", None,
+     "Evenings", "I freeze up in client presentations and want practical techniques to stay calm."),
+    ("ravi_n", "offer", "Lightroom photo editing", "Art", "intermediate", "online", None,
+     "Weekday evenings", "Organise, edit and export your photos with a simple, repeatable workflow."),
+]
+
+# (requester, post owner, post title, message, status)
+SESSION_REQUESTS = [
+    ("james_k", "maria_g", "Spanish conversation for travellers", "Hola! I'd love to practise before my trip to Seville in March.", "pending"),
+    ("tom_baker", "priya_s", "Python programming fundamentals", "I'd love to learn enough Python to analyse my bakery sales.", "accepted"),
+    ("lena_m", "aiko_t", "Japanese for beginners", "Could we start with reading practice?", "declined"),
+    ("chloe_w", "lucas_b", "French conversation and pronunciation", "Bonjour! Are Tuesday evenings okay for you?", "pending"),
+    ("fatima_a", "ravi_n", "Portrait photography with natural light", "I'd like to photograph my kids outdoors. Can you help?", "accepted"),
+    ("david_o", "sofia_r", "Piano lessons for adult learners", "Total beginner here, happy to swap for strength coaching.", "pending"),
+]
+
+
+def seed(reset=False):
+    if reset:
+        db.drop_all()
+        db.create_all()
+    elif db.session.scalar(select(User.id).limit(1)):
+        print("Database already has users; skipping seed (use --reset to start over).")
+        return
+
+    users = {}
+    for name in USERS:
+        user = User(username=name, email=f"{name}@example.com")
+        user.set_password(DEMO_PASSWORD)
+        users[name] = user
+    db.session.add_all(users.values())
+
+    posts = {}
+    for owner, kind, title, category, level, mode, location, availability, description in POSTS:
+        posts[title] = Post(owner=users[owner], kind=kind, title=title, category=category, level=level, mode=mode,
+                            location=location, availability=availability, description=description)
+    db.session.add_all(posts.values())
+
+    for requester, owner, title, message, status in SESSION_REQUESTS:
+        assert posts[title].owner is users[owner], title
+        db.session.add(SessionRequest(post=posts[title], requester=users[requester], message=message, status=status))
+
+    db.session.commit()
+    print(f"Seeded {len(users)} users, {len(posts)} posts, {len(SESSION_REQUESTS)} session requests.")
+
+
+if __name__ == "__main__":
+    with create_app().app_context():
+        seed(reset="--reset" in sys.argv)
