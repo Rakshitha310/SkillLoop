@@ -1,0 +1,32 @@
+{% macro field(f) %}
+  <div class="field{% if f.errors %} has-error{% endif %}">
+    {% if f.type == 'BooleanField' %}
+      <label class="checkbox">{{ f() }} {{ f.label.text }}</label>
+    {% else %}
+      {{ f.label }}
+      {{ f(**kwargs) }}
+    {% endif %}
+    {% for error in f.errors %}<p class="error">{{ error }}</p>{% endfor %}
+  </div>
+{% endmacro %}
+
+{% macro form_fields(form) %}
+  {{ form.hidden_tag() }}
+  {% for f in form if f.type not in ('CSRFTokenField', 'HiddenField', 'SubmitField') %}{{ field(f) }}{% endfor %}
+  {{ form.submit(class='btn') }}
+{% endmacro %}
+
+{% macro post_card(post) %}
+  <article class="card">
+    <div class="tags">
+      <span class="tag tag-{{ post.kind }}">{{ post.kind }}</span>
+      <span class="tag">{{ post.category }}</span>
+      <span class="tag">{{ post.level }}</span>
+    </div>
+    <h3><a href="{{ url_for('posts.detail', post_id=post.id) }}">{{ post.title }}</a></h3>
+    <p class="muted">{{ post.description|truncate(110) }}</p>
+    <p class="meta">by {{ post.owner.username }} · {{ post.mode }}{% if post.location %} · {{ post.location }}{% endif %}</p>
+  </article>
+{% endmacro %}
+
+{% macro status(s) %}<span class="status status-{{ s }}">{{ s }}</span>{% endmacro %}

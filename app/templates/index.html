@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import post_card %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Teach what you know. Learn what you don't.</h1>
+  <p>SkillLoop is a free skill-swap board. Post what you can teach and what you want to learn, and we'll show you people who are a perfect two-way match.</p>
+  <p>
+    <a class="btn" href="{{ url_for('posts.browse') }}">Browse skills</a>
+    {% if not current_user.is_authenticated %}<a class="btn btn-outline" href="{{ url_for('auth.register') }}">Join SkillLoop</a>{% endif %}
+  </p>
+</section>
+
+<h2>Latest posts</h2>
+<div class="grid">
+  {% for post in posts %}{{ post_card(post) }}{% else %}<p class="muted">No posts yet. Be the first!</p>{% endfor %}
+</div>
+{% endblock %}
