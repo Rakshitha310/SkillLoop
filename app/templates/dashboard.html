@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import status %}
+{% from "_macros.html" import status, payment_cell %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
 <h1>Hi, {{ current_user.username }}</h1>
@@ -24,7 +24,7 @@
   <h2>Incoming session requests</h2>
   {% if incoming %}
   <div class="table-wrap"><table>
-    <thead><tr><th>From</th><th>Post</th><th>Message</th><th>Status</th><th></th></tr></thead>
+    <thead><tr><th>From</th><th>Post</th><th>Message</th><th>Status</th><th>Payment</th><th></th></tr></thead>
     <tbody>
     {% for r in incoming %}
       <tr>
@@ -32,6 +32,7 @@
         <td><a href="{{ url_for('posts.detail', post_id=r.post.id) }}">{{ r.post.title }}</a></td>
         <td>{{ r.message }}</td>
         <td>{{ status(r.status) }}</td>
+        <td>{{ payment_cell(r) }}</td>
         <td class="nowrap">
           {% if r.status == 'pending' %}
             {% for action in ('accept', 'decline') %}
@@ -53,7 +54,7 @@
   <h2>Outgoing session requests</h2>
   {% if outgoing %}
   <div class="table-wrap"><table>
-    <thead><tr><th>To</th><th>Post</th><th>Message</th><th>Status</th></tr></thead>
+    <thead><tr><th>To</th><th>Post</th><th>Message</th><th>Status</th><th>Payment</th></tr></thead>
     <tbody>
     {% for r in outgoing %}
       <tr>
@@ -61,6 +62,11 @@
         <td><a href="{{ url_for('posts.detail', post_id=r.post.id) }}">{{ r.post.title }}</a></td>
         <td>{{ r.message }}</td>
         <td>{{ status(r.status) }}</td>
+        <td>
+          {% if not r.payment and r.status == 'accepted' and r.post.price %}
+            <a class="btn btn-small" href="{{ url_for('payments.checkout', request_id=r.id) }}">Pay ${{ r.post.price }}</a>
+          {% else %}{{ payment_cell(r) }}{% endif %}
+        </td>
       </tr>
     {% endfor %}
     </tbody>

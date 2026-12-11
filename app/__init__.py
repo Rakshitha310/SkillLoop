@@ -25,9 +25,9 @@ def create_app(config_class=Config):
     csrf.init_app(app)
 
     from . import models  # noqa: F401  registers models with SQLAlchemy and Alembic
-    from .routes import auth, main, posts, sessions
+    from .routes import auth, main, payments, posts, sessions
 
-    for bp in (main.bp, auth.bp, posts.bp, sessions.bp):
+    for bp in (main.bp, auth.bp, posts.bp, sessions.bp, payments.bp):
         app.register_blueprint(bp)
 
     def error_page(error):

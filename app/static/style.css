@@ -101,3 +101,14 @@ th { font-size: .85rem; color: var(--muted); }
   .filters input[type=search] { grid-column: 1 / -1; }
   .hero { padding: 1.5rem 1.25rem; }
 }
+
+/* Checkout (simulated payments): show only the chosen method's fields, no JavaScript needed */
+.notice { background: #fff8e6; border: 1px solid #f3d48b; border-radius: var(--radius); padding: .75rem 1rem; }
+.methods { border: 0; padding: 0; margin: 1rem 0; display: flex; gap: .75rem; flex-wrap: wrap; }
+.methods legend { font-weight: 600; margin-bottom: .4rem; }
+.method { border: 1px solid var(--border); border-radius: var(--radius); padding: .6rem 1rem; cursor: pointer; display: flex; gap: .5rem; align-items: center; }
+.method:has(input:checked) { border-color: var(--primary); background: #f3f3ff; }
+.checkout:has(input[value=card]:checked) .paypal-fields,
+.checkout:has(input[value=paypal]:checked) .card-fields { display: none; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.price { font-weight: 700; color: var(--text); }

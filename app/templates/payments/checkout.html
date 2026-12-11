@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block title %}Checkout{% endblock %}
+{% block content %}
+<div class="panel narrow">
+  <h1>Pay for your session</h1>
+  <p class="notice"><strong>Simulation only.</strong> No money is charged and no payment provider is contacted.
+    Don't enter real card details. Use the test card <code>4242 4242 4242 4242</code> (any future expiry, any CVC),
+    or <code>4000 0000 0000 0002</code> to see a declined payment.</p>
+
+  <dl class="details">
+    <dt>Session</dt><dd>{{ req.post.title }}</dd>
+    <dt>Teacher</dt><dd>{{ req.post.owner.username }}</dd>
+    <dt>Amount</dt><dd><strong>${{ req.post.price }}</strong></dd>
+  </dl>
+
+  <form method="post" class="checkout" novalidate>
+    {{ form.hidden_tag() }}
+    <fieldset class="methods">
+      <legend>{{ form.method.label.text }}</legend>
+      {% for option in form.method %}<label class="method">{{ option() }} {{ option.label.text }}</label>{% endfor %}
+    </fieldset>
+    <div class="card-fields">
+      {{ field(form.card_name) }}
+      {{ field(form.card_number) }}
+      <div class="two-col">{{ field(form.expiry) }}{{ field(form.cvc) }}</div>
+    </div>
+    <div class="paypal-fields">
+      <p class="muted">You'd normally be sent to PayPal to log in. Here we just record the account email.</p>
+      {{ field(form.paypal_email) }}
+    </div>
+    {{ form.submit(class='btn', value='Pay $' ~ req.post.price) }}
+    <a class="btn btn-outline" href="{{ url_for('main.dashboard') }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}
