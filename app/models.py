@@ -10,6 +10,7 @@ KINDS = ["offer", "request"]
 LEVELS = ["beginner", "intermediate", "advanced"]
 MODES = ["online", "in-person", "both"]
 STATUSES = ["pending", "accepted", "declined"]
+PAYMENT_METHODS = ["card", "paypal"]
 
 
 def utcnow():
@@ -46,6 +47,7 @@ class Post(db.Model):
     mode = db.Column(db.String(20), nullable=False)
     location = db.Column(db.String(100))
     availability = db.Column(db.String(100), nullable=False)
+    price = db.Column(db.Numeric(8, 2))  # per session; empty or 0 means a free swap
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at = db.Column(db.DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
@@ -64,6 +66,27 @@ class SessionRequest(db.Model):
 
     post = db.relationship("Post", back_populates="session_requests")
     requester = db.relationship("User")
+    payment = db.relationship("Payment", back_populates="session_request", uselist=False, cascade="all, delete-orphan")
+
+
+class Payment(db.Model):
+    """A simulated payment. Only the card brand and last four digits are stored, never the full number or CVC."""
+    __tablename__ = "payments"
+    id = db.Column(db.Integer, primary_key=True)
+    session_request_id = db.Column(db.Integer, db.ForeignKey("session_requests.id"), nullable=False, unique=True)
+    amount = db.Column(db.Numeric(8, 2), nullable=False)
+    method = db.Column(db.String(10), nullable=False)
+    card_brand = db.Column(db.String(20))
+    card_last4 = db.Column(db.String(4))
+    paypal_email = db.Column(db.String(120))
+    reference = db.Column(db.String(20), nullable=False, unique=True)
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
+
+    session_request = db.relationship("SessionRequest", back_populates="payment")
+
+    @property
+    def summary(self):
+        return f"{self.card_brand} ending {self.card_last4}" if self.method == "card" else f"PayPal ({self.paypal_email})"
 
 
 @login_manager.user_loader

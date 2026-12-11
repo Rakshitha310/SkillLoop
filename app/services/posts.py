@@ -4,7 +4,7 @@ from sqlalchemy import or_, select
 from ..extensions import db
 from ..models import Post
 
-FIELDS = ("kind", "title", "description", "category", "level", "mode", "location", "availability")
+FIELDS = ("kind", "title", "description", "category", "level", "mode", "location", "availability", "price")
 
 
 def search(q=None, category=None, kind=None, mode=None, page=1):
@@ -43,6 +43,7 @@ def save(post, data):
         value = data.get(field)
         setattr(post, field, value.strip() if isinstance(value, str) else value)
     post.location = post.location or None
+    post.price = post.price if post.kind == "offer" and post.price else None  # only teachers charge
     db.session.add(post)
     db.session.commit()
     return post

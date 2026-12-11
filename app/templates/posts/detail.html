@@ -15,6 +15,9 @@
     <dt>Mode</dt><dd>{{ post.mode|capitalize }}</dd>
     <dt>Location</dt><dd>{{ post.location or 'Not specified' }}</dd>
     <dt>Availability</dt><dd>{{ post.availability }}</dd>
+    {% if post.kind == 'offer' %}
+    <dt>Price</dt><dd>{% if post.price %}${{ post.price }} per session{% else %}Free swap{% endif %}</dd>
+    {% endif %}
   </dl>
 
   {% if current_user.is_authenticated and current_user.id == post.user_id %}

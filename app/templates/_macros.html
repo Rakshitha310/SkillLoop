@@ -25,8 +25,17 @@
     </div>
     <h3><a href="{{ url_for('posts.detail', post_id=post.id) }}">{{ post.title }}</a></h3>
     <p class="muted">{{ post.description|truncate(110) }}</p>
-    <p class="meta">by {{ post.owner.username }} · {{ post.mode }}{% if post.location %} · {{ post.location }}{% endif %}</p>
+    <p class="meta">by {{ post.owner.username }} · {{ post.mode }}{% if post.location %} · {{ post.location }}{% endif %}{% if post.price %} · <span class="price">${{ post.price }}</span>{% endif %}</p>
   </article>
 {% endmacro %}
 
 {% macro status(s) %}<span class="status status-{{ s }}">{{ s }}</span>{% endmacro %}
+
+{% macro payment_cell(r) %}
+  {%- if r.payment -%}
+    <span class="status status-accepted">paid ${{ r.payment.amount }}</span>
+    <span class="meta">{{ r.payment.summary }} · {{ r.payment.reference }}</span>
+  {%- elif not r.post.price -%}<span class="muted">free swap</span>
+  {%- elif r.status == 'accepted' -%}<span class="muted">${{ r.post.price }} due</span>
+  {%- else -%}<span class="muted">${{ r.post.price }} per session</span>{%- endif -%}
+{% endmacro %}
