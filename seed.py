@@ -5,6 +5,7 @@ Usage:  python seed.py          (skips if users already exist)
 Every demo user's password is "password123".
 """
 import sys
+from decimal import Decimal
 
 from sqlalchemy import select
 
@@ -101,6 +102,16 @@ POSTS = [
      "Weekday evenings", "Organise, edit and export your photos with a simple, repeatable workflow."),
 ]
 
+# Paid offers (USD per session); every other offer is a free swap. Payments are simulated.
+PRICES = {
+    "Python programming fundamentals": "20.00",
+    "Portrait photography with natural light": "35.00",
+    "Pitching to investors": "60.00",
+    "Strength training form check": "25.00",
+    "Piano lessons for adult learners": "30.00",
+    "Lightroom photo editing": "15.00",
+}
+
 # (requester, post owner, post title, message, status)
 SESSION_REQUESTS = [
     ("james_k", "maria_g", "Spanish conversation for travellers", "Hola! I'd love to practise before my trip to Seville in March.", "pending"),
@@ -131,6 +142,8 @@ def seed(reset=False):
     for owner, kind, title, category, level, mode, location, availability, description in POSTS:
         posts[title] = Post(owner=users[owner], kind=kind, title=title, category=category, level=level, mode=mode,
                             location=location, availability=availability, description=description)
+    for title, price in PRICES.items():
+        posts[title].price = Decimal(price)
     db.session.add_all(posts.values())
 
     for requester, owner, title, message, status in SESSION_REQUESTS:

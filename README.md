@@ -11,9 +11,10 @@ SkillLoop is a skill-swap board for the general public. People post **offers** (
 - Browse with keyword search, category, type and mode filters, and pagination
 - Session requests: send, see incoming and outgoing, accept or decline (pending / accepted / declined)
 - Dashboard: your posts, incoming and outgoing requests, and swap matches
+- Simulated payments: offers can carry an optional price per session, and once a paid session is accepted the learner pays by card or PayPal (no real money moves)
 - Seed script with 15 users, 40 posts and sample session requests
 
-Out of scope: chat, ratings, email, uploads, payments.
+Out of scope: chat, ratings, email, uploads, real payment processing.
 
 ## Tech stack
 
@@ -26,8 +27,9 @@ The code has three layers. Routes handle HTTP, services hold the business rules,
 ```
 Browser ──> routes (blueprints) ──> services ──> models (SQLAlchemy) ──> PostgreSQL
             auth, main,             auth, posts,   User, Post,
-            posts, sessions         sessions,      SessionRequest
-                                    matching
+            posts, sessions,        sessions,      SessionRequest,
+            payments                matching,      Payment
+                                    payments
 ```
 
 ```
@@ -51,6 +53,8 @@ tests/             pytest suite
 
 **Swap matching** (`app/services/matching.py`): a post matches another post when both are in the same category and their titles share at least one keyword. Keywords are compared case-insensitively, and short or filler words such as "learn" or "beginners" are ignored. User B is a swap match for user A when B offers something that matches one of A's requests, and B requests something that matches one of A's offers.
 
+**Simulated payments** (`app/services/payments.py`): an offer may set a price per session; request posts and a price of 0 stay free swaps. When the owner accepts a paid session, the learner sees a **Pay** button on their dashboard. The checkout page offers a card or PayPal. Card details are checked (Luhn check on the number, MM/YY expiry not in the past, 3 or 4 digit CVC) and then discarded: only the brand and last four digits are stored, together with the amount and a `SIM-` reference. For PayPal only the account email is recorded. No payment provider is contacted. Use the test card `4242 4242 4242 4242` with any future expiry and CVC, or `4000 0000 0000 0002` to see a declined payment. Only the requester can pay, only once, and only after acceptance.
+
 **Security:** passwords are hashed with Werkzeug, every form is CSRF-protected, only owners can edit, delete or answer requests (403 otherwise), the login redirect only follows local paths, and secrets come from environment variables only.
 
 ## Run locally
@@ -67,7 +71,7 @@ python seed.py                # load demo data
 flask run                     # http://127.0.0.1:5000
 ```
 
-Every demo user's password is `password123`. Log in as `maria_g@example.com` to see swap matches straight away. Run `python seed.py --reset` to wipe the data and seed again.
+Every demo user's password is `password123`. Log in as `maria_g@example.com` to see swap matches straight away, or as `tom_baker@example.com` to try paying for an accepted session. Run `python seed.py --reset` to wipe the data and seed again.
 
 ## Tests
 
@@ -77,7 +81,7 @@ The tests use an in-memory SQLite database, so they need no PostgreSQL.
 pytest
 ```
 
-They cover authentication, post CRUD and permissions, browse filters and pagination, the session request flow, and swap matching.
+They cover authentication, post CRUD and permissions, browse filters and pagination, the session request flow, swap matching and simulated payments.
 
 ## Docker
 
