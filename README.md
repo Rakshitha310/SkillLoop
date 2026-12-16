@@ -101,9 +101,8 @@ This starts PostgreSQL and the web app on http://localhost:8000, applies migrati
    ```
    then run:
    ```bash
-   set -a; source .env.production; set +a
-   flask db upgrade
-   python seed.py
+   dotenv -f .env.production run -- flask db upgrade
+   dotenv -f .env.production run -- python seed.py
    ```
 3. Import the repository in Vercel. Vercel detects Flask through the top-level `app` in `wsgi.py`; `vercel.json` only keeps tests and migrations out of the bundle, `.python-version` pins Python 3.12, and the stylesheet lives in `public/static/` so Vercel serves it from its CDN (Flask serves the same folder locally).
 4. In the Vercel project settings, add the environment variables `DATABASE_URL` (the Neon connection string) and `SECRET_KEY` (a long random value, for example from `python -c "import secrets; print(secrets.token_hex(32))"`).
