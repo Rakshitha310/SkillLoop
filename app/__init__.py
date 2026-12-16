@@ -13,7 +13,8 @@ ERROR_TEXT = {
 
 
 def create_app(config_class=Config):
-    app = Flask(__name__)
+    # CSS lives in public/ so Vercel serves it from its CDN; Flask serves the same folder locally and in Docker.
+    app = Flask(__name__, static_folder="../public/static", static_url_path="/static")
     app.config.from_object(config_class)
     for key in ("SECRET_KEY", "SQLALCHEMY_DATABASE_URI"):
         if not app.config.get(key):

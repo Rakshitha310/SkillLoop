@@ -41,11 +41,11 @@ app/
   routes/          auth.py, main.py (home, dashboard), posts.py, sessions.py
   services/        auth.py, posts.py (search, ownership), sessions.py (request flow), matching.py
   templates/       Jinja2 pages, plus _macros.html for shared form fields and cards
-  static/style.css
 config.py          reads SECRET_KEY and DATABASE_URL from the environment
 migrations/        Alembic migrations
 seed.py            demo data
 wsgi.py            WSGI entry point (gunicorn, flask CLI, Vercel)
+public/static/     style.css, served by Vercel's CDN in production and by Flask locally
 tests/             pytest suite
 ```
 
@@ -94,12 +94,18 @@ This starts PostgreSQL and the web app on http://localhost:8000, applies migrati
 ## Deploy to Vercel with Neon
 
 1. Create a free project at [neon.tech](https://neon.tech) and copy its connection string (`postgresql://...?sslmode=require`). The pooled connection string is the better choice for serverless.
-2. Create the tables and demo data in Neon from your machine:
+2. Create the tables and demo data in Neon from your machine. Put the Neon settings in `.env.production` (git ignores it):
    ```bash
-   DATABASE_URL="<neon connection string>" SECRET_KEY=x flask db upgrade
-   DATABASE_URL="<neon connection string>" SECRET_KEY=x python seed.py
+   DATABASE_URL=<neon connection string>
+   SECRET_KEY=<long random value>
    ```
-3. Import the repository in Vercel. Vercel detects Flask through the top-level `app` in `wsgi.py`; `vercel.json` only keeps tests and migrations out of the bundle, and `.python-version` pins Python 3.12.
+   then run:
+   ```bash
+   set -a; source .env.production; set +a
+   flask db upgrade
+   python seed.py
+   ```
+3. Import the repository in Vercel. Vercel detects Flask through the top-level `app` in `wsgi.py`; `vercel.json` only keeps tests and migrations out of the bundle, `.python-version` pins Python 3.12, and the stylesheet lives in `public/static/` so Vercel serves it from its CDN (Flask serves the same folder locally).
 4. In the Vercel project settings, add the environment variables `DATABASE_URL` (the Neon connection string) and `SECRET_KEY` (a long random value, for example from `python -c "import secrets; print(secrets.token_hex(32))"`).
 5. Deploy. Run step 2 again whenever a new migration is added.
 

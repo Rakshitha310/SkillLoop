@@ -18,6 +18,8 @@ class Config:
     SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
     SESSION_COOKIE_SAMESITE = "Lax"
     REMEMBER_COOKIE_SAMESITE = "Lax"
+    # Vercel sets VERCEL=1 and serves over HTTPS only, so cookies can be marked Secure there.
+    SESSION_COOKIE_SECURE = REMEMBER_COOKIE_SECURE = bool(os.environ.get("VERCEL"))
     POSTS_PER_PAGE = 9
 
 
