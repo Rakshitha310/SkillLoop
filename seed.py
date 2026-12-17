@@ -2,7 +2,7 @@
 
 Usage:  python seed.py          (skips if users already exist)
         python seed.py --reset  (drops all data first)
-Every demo user's password is "password123".
+Every demo user's password is "password123"; e-mails are <username>@example.org.
 """
 import sys
 from decimal import Decimal
@@ -15,16 +15,40 @@ from app.models import Post, SessionRequest, User
 
 DEMO_PASSWORD = "password123"
 
-USERS = ["maria_g", "james_k", "priya_s", "tom_baker", "aiko_t", "lena_m", "david_o", "sofia_r",
-         "omar_h", "chloe_w", "lucas_b", "nina_p", "ben_c", "fatima_a", "ravi_n"]
+# username: (full name, city, bio, skills offered, skills wanted)
+USERS = {
+    "carlos_r": ("Carlos Romero", "Bloomington, IN", "Grew up in Madrid, now teaching Spanish and dancing salsa in Indiana.",
+                 "Spanish, salsa", "Guitar"),
+    "james_k": ("James Keller", "Bloomington, IN", "Folk guitarist and weekend hiker.", "Guitar", "Spanish"),
+    "priya_s": ("Priya Sharma", "Indianapolis, IN", "Backend developer who loves teaching beginners.", "Python",
+                "Sourdough baking, Spanish"),
+    "tom_baker": ("Tom Baker", "Indianapolis, IN", "Runs a small neighbourhood bakery.", "Sourdough, knife skills",
+                  "Python"),
+    "aiko_t": ("Aiko Tanaka", "Chicago, IL", "Translator from Osaka living in Chicago.", "Japanese", "Watercolour"),
+    "lena_m": ("Lena Meyer", "Chicago, IL", "Illustrator and urban sketcher.", "Watercolour, sketching", "Japanese"),
+    "david_o": ("David Okafor", "Bloomington, IN", "Certified strength coach.", "Strength training",
+                "Piano, meal prep"),
+    "sofia_r": ("Sofia Rossi", "Bloomington, IN", "Classically trained pianist and songwriter.", "Piano, music theory",
+                "Strength training"),
+    "omar_h": ("Omar Haddad", "Detroit, MI", "Calligrapher and Arabic teacher.", "Arabic, calligraphy",
+               "Web development"),
+    "chloe_w": ("Chloe Walker", "Chicago, IL", "Front-end developer and new runner.", "JavaScript",
+                "French, running"),
+    "lucas_b": ("Lucas Bernard", "Columbus, OH", "From Lyon, working in Ohio.", "French", "Yoga"),
+    "nina_p": ("Nina Patel", "Columbus, OH", "Yoga teacher and crafts beginner.", "Yoga", "Knitting"),
+    "ben_c": ("Ben Carter", "Bloomington, IN", "Accountant and startup mentor.", "Excel, pitching", "Thai cooking"),
+    "fatima_a": ("Fatima Alaoui", "Detroit, MI", "Home cook sharing family recipes.", "Moroccan cooking",
+                 "Photography"),
+    "ravi_n": ("Ravi Nair", "Detroit, MI", "Portrait photographer.", "Photography, Lightroom", "Public speaking"),
+}
 
 # (username, kind, title, category, level, mode, location, availability, description)
 POSTS = [
-    ("maria_g", "offer", "Spanish conversation for travellers", "Languages", "beginner", "both", "Madrid / online",
+    ("carlos_r", "offer", "Spanish conversation for travellers", "Languages", "beginner", "both", "Madrid / online",
      "Weekday evenings", "Native speaker from Madrid. We'll practise ordering food, asking directions and small talk so you feel confident on your next trip."),
-    ("maria_g", "request", "Guitar for complete beginners", "Music", "beginner", "in-person", "Bloomington, IN",
+    ("carlos_r", "request", "Guitar for complete beginners", "Music", "beginner", "in-person", "Bloomington, IN",
      "Saturday mornings", "I own an acoustic guitar that has been gathering dust. I'd love to learn a few chords and strumming patterns."),
-    ("maria_g", "offer", "Salsa dancing fundamentals", "Fitness", "beginner", "in-person", "Bloomington, IN",
+    ("carlos_r", "offer", "Salsa dancing fundamentals", "Fitness", "beginner", "in-person", "Bloomington, IN",
      "Friday evenings", "Learn the basic step, turns and how to lead or follow. No partner needed, just comfortable shoes."),
     ("james_k", "offer", "Acoustic guitar lessons", "Music", "intermediate", "both", "Bloomington, IN",
      "Weekends", "Fifteen years of playing folk and pop. I teach chords, rhythm and your first full songs in a relaxed way."),
@@ -112,14 +136,17 @@ PRICES = {
     "Lightroom photo editing": "15.00",
 }
 
-# (requester, post owner, post title, message, status)
+CLOSED_LISTING = "Knife skills for home cooks"  # shows a closed listing (FR-07)
+
+# (requester, post owner, post title, message, proposed time, status)
 SESSION_REQUESTS = [
-    ("james_k", "maria_g", "Spanish conversation for travellers", "Hola! I'd love to practise before my trip to Seville in March.", "pending"),
-    ("tom_baker", "priya_s", "Python programming fundamentals", "I'd love to learn enough Python to analyse my bakery sales.", "accepted"),
-    ("lena_m", "aiko_t", "Japanese for beginners", "Could we start with reading practice?", "declined"),
-    ("chloe_w", "lucas_b", "French conversation and pronunciation", "Bonjour! Are Tuesday evenings okay for you?", "pending"),
-    ("fatima_a", "ravi_n", "Portrait photography with natural light", "I'd like to photograph my kids outdoors. Can you help?", "accepted"),
-    ("david_o", "sofia_r", "Piano lessons for adult learners", "Total beginner here, happy to swap for strength coaching.", "pending"),
+    ("james_k", "carlos_r", "Spanish conversation for travellers", "Hola! I'd love to practise before my trip to Seville in March.", "Saturday afternoon", "pending"),
+    ("tom_baker", "priya_s", "Python programming fundamentals", "I'd love to learn enough Python to analyse my bakery sales.", "Sunday 2pm", "accepted"),
+    ("lena_m", "aiko_t", "Japanese for beginners", "Could we start with reading practice?", "Weekday evening", "declined"),
+    ("chloe_w", "lucas_b", "French conversation and pronunciation", "Bonjour! Are Tuesday evenings okay for you?", "Tuesday 7pm", "pending"),
+    ("fatima_a", "ravi_n", "Portrait photography with natural light", "I'd like to photograph my kids outdoors. Can you help?", "Saturday morning", "accepted"),
+    ("david_o", "sofia_r", "Piano lessons for adult learners", "Total beginner here, happy to swap for strength coaching.", "Thursday 6pm", "pending"),
+    ("nina_p", "lucas_b", "French conversation and pronunciation", "Bonjour! Could we try a short online session?", "Friday 5pm", "cancelled"),
 ]
 
 
@@ -132,10 +159,11 @@ def seed(reset=False):
         return
 
     users = {}
-    for name in USERS:
-        user = User(username=name, email=f"{name}@example.com")
+    for username, (name, city, bio, offered, wanted) in USERS.items():
+        user = User(username=username, email=f"{username}@example.org", name=name, city=city, bio=bio,
+                    skills_offered=offered, skills_wanted=wanted)
         user.set_password(DEMO_PASSWORD)
-        users[name] = user
+        users[username] = user
     db.session.add_all(users.values())
 
     posts = {}
@@ -144,11 +172,13 @@ def seed(reset=False):
                             location=location, availability=availability, description=description)
     for title, price in PRICES.items():
         posts[title].price = Decimal(price)
+    posts[CLOSED_LISTING].is_open = False
     db.session.add_all(posts.values())
 
-    for requester, owner, title, message, status in SESSION_REQUESTS:
+    for requester, owner, title, message, proposed_time, status in SESSION_REQUESTS:
         assert posts[title].owner is users[owner], title
-        db.session.add(SessionRequest(post=posts[title], requester=users[requester], message=message, status=status))
+        db.session.add(SessionRequest(post=posts[title], requester=users[requester], message=message,
+                                      proposed_time=proposed_time, status=status))
 
     db.session.commit()
     print(f"Seeded {len(users)} users, {len(posts)} posts, {len(SESSION_REQUESTS)} session requests.")
