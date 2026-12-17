@@ -1,0 +1,10 @@
+line-length = 120
+extend-exclude = ["migrations", ".venv"]
+
+[lint]
+select = ["E", "F", "W", "I"]
+
+[lint.per-file-ignores]
+# Seed data and test fixtures are long literal strings.
+"seed.py" = ["E501"]
+"tests/*" = ["E501"]

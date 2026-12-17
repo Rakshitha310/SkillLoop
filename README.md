@@ -2,23 +2,27 @@
 
 SkillLoop is a skill-swap board for the general public. People post **offers** ("I can teach X") and **requests** ("I want to learn Y"), browse and filter other people's posts, and send **session requests** that the post owner accepts or declines.
 
-**Swap matching** is SkillLoop's original feature. The dashboard lists people who offer something you request *and* request something you offer, so both sides gain from the swap.
+**Swap matching** is SkillLoop's original feature. The dashboard lists people whose open offers fit what you want to learn, and marks a **two-way match** (shown first) when they also want to learn something you offer, so both sides gain from the swap.
 
 ## Features
 
-- Register, log in and log out (hashed passwords, Flask-Login, signed cookie sessions)
-- Create, edit and delete your own offers and requests (only the owner can edit or delete)
-- Browse with keyword search, category, type and mode filters, and pagination
-- Session requests: send, see incoming and outgoing, accept or decline (pending / accepted / declined)
-- Dashboard: your posts, incoming and outgoing requests, and swap matches
+- Register with name, e-mail, password and city; log in and log out (scrypt-hashed passwords, Flask-Login, signed cookie sessions)
+- Public member profiles with city, short bio and skills; edit your profile, or delete your account with all its data
+- Create, edit, close, reopen and delete your own listings (offers and requests); only the owner can change them
+- Browse open listings (12 per page) with keyword search and category, type, format and city filters
+- Listing pages show the owner's public profile and their other listings; members can report a listing once, with a reason
+- Session requests with a message and a proposed time: send, accept, decline or cancel (pending / accepted / declined / cancelled)
+- Contact details stay private: both e-mail addresses are shown only on accepted requests, and only to the two people involved
+- Navigation badge with the number of pending requests waiting for you
+- Dashboard: your listings, incoming and outgoing requests, and swap matches
 - Simulated payments: offers can carry an optional price per session, and once a paid session is accepted the learner pays by card or PayPal (no real money moves)
-- Seed script with 15 users, 40 posts and sample session requests
+- Seed script with 15 members, 40 listings in 8 categories, and session requests in every status
 
 Out of scope: chat, ratings, email, uploads, real payment processing.
 
 ## Tech stack
 
-Python 3.12, Flask (app factory and blueprints), Jinja2 templates with one responsive CSS file, Flask-SQLAlchemy, Flask-Migrate (Alembic), Flask-WTF (forms and CSRF), Flask-Login, PostgreSQL (Neon in production, Docker locally), pytest, Docker, and Vercel.
+Python 3.12, Flask (app factory and blueprints), Jinja2 templates with one responsive CSS file, Flask-SQLAlchemy, Flask-Migrate (Alembic), Flask-WTF (forms and CSRF), Flask-Login, PostgreSQL (Neon in production, Docker locally), pytest with pytest-cov, ruff, GitHub Actions, Docker, and Vercel.
 
 ## Architecture
 
@@ -28,7 +32,7 @@ The code has three layers. Routes handle HTTP, services hold the business rules,
 Browser ──> routes (blueprints) ──> services ──> models (SQLAlchemy) ──> PostgreSQL
             auth, main,             auth, posts,   User, Post,
             posts, sessions,        sessions,      SessionRequest,
-            payments                matching,      Payment
+            payments                matching,      Payment, Report
                                     payments
 ```
 
@@ -36,7 +40,7 @@ Browser ──> routes (blueprints) ──> services ──> models (SQLAlchemy)
 app/
   __init__.py      app factory: config, extensions, blueprints, error pages
   extensions.py    db, migrate, login_manager, csrf
-  models.py        User, Post, SessionRequest and the allowed values (categories, levels...)
+  models.py        User, Post, SessionRequest, Payment, Report and the allowed values (categories, levels...)
   forms.py         WTForms with validation
   routes/          auth.py, main.py (home, dashboard), posts.py, sessions.py
   services/        auth.py, posts.py (search, ownership), sessions.py (request flow), matching.py
@@ -64,24 +68,27 @@ You need Python 3.12 and a PostgreSQL database. The easiest database is the one 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt -r requirements-dev.txt
 cp .env.example .env          # then set SECRET_KEY and DATABASE_URL
 flask db upgrade              # create the tables
 python seed.py                # load demo data
 flask run                     # http://127.0.0.1:5000
 ```
 
-Every demo user's password is `password123`. Log in as `maria_g@example.com` to see swap matches straight away, or as `tom_baker@example.com` to try paying for an accepted session. Run `python seed.py --reset` to wipe the data and seed again.
+Every demo user's password is `password123`. Demo e-mails are `<username>@example.org`. Log in as `james_k@example.org` to see Carlos Romero as a two-way swap match, or as `tom_baker@example.org` to see a revealed contact e-mail and pay for an accepted session. Run `python seed.py --reset` to wipe the data and seed again.
 
 ## Tests
 
-The tests use an in-memory SQLite database, so they need no PostgreSQL.
+By default the tests use an in-memory SQLite database, so they need no PostgreSQL. Set `TEST_DATABASE_URL` to run them against PostgreSQL, as CI does.
 
 ```bash
-pytest
+pytest --cov=app/services
+ruff check .
 ```
 
-They cover authentication, post CRUD and permissions, browse filters and pagination, the session request flow, swap matching and simulated payments.
+They cover authentication, profiles and account deletion, listing CRUD, closing and permissions, browse filters and pagination, the request flow including cancelling and the contact-reveal rule, reports, swap matching, escaping of script input, and simulated payments.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs ruff and the tests against a PostgreSQL 16 service container on every push, and fails if service-layer coverage drops below 80 %.
 
 ## Docker
 

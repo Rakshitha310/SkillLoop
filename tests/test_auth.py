@@ -4,13 +4,13 @@ from .conftest import login, make_user
 
 
 def register(client, username="alice", email="alice@example.com", password="password123", confirm=None):
-    return client.post("/register", data={"username": username, "email": email, "password": password,
-                                          "confirm": confirm or password}, follow_redirects=True)
+    return client.post("/register", data={"username": username, "name": "Alice Smith", "city": "Hamburg", "email": email,
+                                          "password": password, "confirm": confirm or password}, follow_redirects=True)
 
 
 def test_register_hashes_password_and_logs_in(client):
     resp = register(client)
-    assert b"Welcome to SkillLoop, alice" in resp.data
+    assert b"Welcome to SkillLoop, Alice Smith" in resp.data
     user = User.query.filter_by(username="alice").one()
     assert user.password_hash != "password123" and user.check_password("password123")
     assert client.get("/dashboard").status_code == 200

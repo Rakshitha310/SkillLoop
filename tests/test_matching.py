@@ -31,12 +31,22 @@ def test_two_way_match_found(app):
     assert swap_matches(james)[0]["user"] is maria
 
 
-def test_one_way_interest_is_not_a_match(app):
-    maria, james = make_user("maria"), make_user("james")
+def test_one_way_match_listed_after_two_way(app):
+    maria, james, kim = make_user("maria"), make_user("james"), make_user("kim")
     offer(maria, "Spanish conversation", "Languages")
     request(maria, "Guitar for beginners", "Music")
+    offer(kim, "Guitar chords", "Music")  # one-way: kim wants nothing maria offers
     offer(james, "Acoustic guitar lessons", "Music")
-    request(james, "Python programming", "Programming")
+    request(james, "Spanish practice", "Languages")
+    matches = swap_matches(maria)
+    assert [(m["user"].username, m["two_way"]) for m in matches] == [("james", True), ("kim", False)]
+
+
+def test_closed_listings_are_ignored(app):
+    from app.services.posts import set_open
+    maria, james = make_user("maria"), make_user("james")
+    request(maria, "Guitar for beginners", "Music")
+    set_open(offer(james, "Acoustic guitar lessons", "Music"), False)
     assert swap_matches(maria) == []
 
 
