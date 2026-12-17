@@ -17,13 +17,14 @@
     <option value="">Any mode</option>
     {% for m in modes %}<option value="{{ m }}" {% if filters.mode == m %}selected{% endif %}>{{ m|capitalize }}</option>{% endfor %}
   </select>
+  <input type="text" name="city" value="{{ filters.city }}" placeholder="City" aria-label="City">
   <button class="btn" type="submit">Search</button>
   <a class="btn btn-outline" href="{{ url_for('posts.browse') }}">Clear</a>
 </form>
 
 <p class="muted">{{ pagination.total }} post{{ '' if pagination.total == 1 else 's' }} found</p>
 <div class="grid">
-  {% for post in pagination.items %}{{ post_card(post) }}{% else %}<p class="muted">Nothing matches those filters yet.</p>{% endfor %}
+  {% for post in pagination.items %}{{ post_card(post) }}{% else %}<p class="muted">No open listings match these filters. Try fewer filters, or <a href="{{ url_for('posts.new') }}">post a request</a> so teachers can find you.</p>{% endfor %}
 </div>
 
 {% if pagination.pages > 1 %}

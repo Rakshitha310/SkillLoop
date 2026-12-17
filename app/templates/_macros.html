@@ -25,7 +25,7 @@
     </div>
     <h3><a href="{{ url_for('posts.detail', post_id=post.id) }}">{{ post.title }}</a></h3>
     <p class="muted">{{ post.description|truncate(110) }}</p>
-    <p class="meta">by {{ post.owner.username }} · {{ post.mode }}{% if post.location %} · {{ post.location }}{% endif %}{% if post.price %} · <span class="price">${{ post.price }}</span>{% endif %}</p>
+    <p class="meta">by {{ post.owner.display_name }} · {{ post.mode }}{% if post.location %} · {{ post.location }}{% endif %}{% if post.price %} · <span class="price">${{ post.price }}</span>{% endif %}</p>
   </article>
 {% endmacro %}
 
@@ -38,4 +38,14 @@
   {%- elif not r.post.price -%}<span class="muted">free swap</span>
   {%- elif r.status == 'accepted' -%}<span class="muted">${{ r.post.price }} due</span>
   {%- else -%}<span class="muted">${{ r.post.price }} per session</span>{%- endif -%}
+{% endmacro %}
+
+{% macro member_card(member) %}
+  <dl class="details">
+    <dt>Name</dt><dd><a href="{{ url_for('main.profile', username=member.username) }}">{{ member.display_name }}</a></dd>
+    <dt>City</dt><dd>{{ member.city or 'Not given' }}</dd>
+    {% if member.bio %}<dt>About</dt><dd class="description">{{ member.bio }}</dd>{% endif %}
+    {% if member.skills_offered %}<dt>Can teach</dt><dd>{{ member.skills_offered }}</dd>{% endif %}
+    {% if member.skills_wanted %}<dt>Wants to learn</dt><dd>{{ member.skills_wanted }}</dd>{% endif %}
+  </dl>
 {% endmacro %}

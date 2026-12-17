@@ -1,4 +1,4 @@
-"""Swap matching: find people who offer what I request AND request what I offer."""
+"""Swap matching (FR-19): people whose open offers fit my open requests; two-way if they also want what I offer."""
 import re
 
 from sqlalchemy import select
@@ -10,11 +10,13 @@ from ..models import Post
 STOPWORDS = {
     "and", "the", "for", "with", "from", "your", "you", "how", "into", "learn", "learning", "teach",
     "teaching", "want", "lessons", "lesson", "basics", "beginner", "beginners", "intro", "introduction",
-    "help", "practice", "skills", "class", "classes", "first",
+    "help", "practice", "skills", "class", "classes", "first", "conversation", "cooking", "training", "plan",
+    "home", "adults", "adult", "everyday", "complete", "simple",
 }
 
 
 def keywords(title):
+    """Lower-case title words of 3+ characters, without filler words."""
     return {w for w in re.findall(r"[a-z0-9+#]+", title.lower()) if len(w) >= 3 and w not in STOPWORDS}
 
 
@@ -24,15 +26,20 @@ def posts_match(a, b):
 
 
 def swap_matches(user):
-    """Return [{"user", "they_offer", "they_request"}] for every two-way match, sorted by username."""
-    my_offers = [p for p in user.posts if p.kind == "offer"]
-    my_requests = [p for p in user.posts if p.kind == "request"]
-    if not my_offers or not my_requests:
+    """Return [{"user", "they_offer", "they_request", "two_way"}], two-way matches first.
+
+    A member is listed when one of their open offers fits one of my open requests;
+    the match is two-way when they also request something I offer.
+    """
+    mine = [p for p in user.posts if p.is_open]
+    my_offers = [p for p in mine if p.kind == "offer"]
+    my_requests = [p for p in mine if p.kind == "request"]
+    if not my_requests:
         return []
 
-    categories = {p.category for p in user.posts}
     candidates = db.session.scalars(
-        select(Post).where(Post.user_id != user.id, Post.category.in_(categories))
+        select(Post).where(Post.user_id != user.id, Post.is_open.is_(True),
+                           Post.category.in_({p.category for p in mine}))
     ).all()
 
     found = {}
@@ -43,5 +50,5 @@ def swap_matches(user):
         elif post.kind == "request" and any(posts_match(post, o) for o in my_offers):
             entry["they_request"].append(post)
 
-    matches = [m for m in found.values() if m["they_offer"] and m["they_request"]]
-    return sorted(matches, key=lambda m: m["user"].username.lower())
+    matches = [dict(m, two_way=bool(m["they_request"])) for m in found.values() if m["they_offer"]]
+    return sorted(matches, key=lambda m: (not m["two_way"], -len(m["they_offer"]), m["user"].username.lower()))

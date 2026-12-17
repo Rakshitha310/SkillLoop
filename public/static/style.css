@@ -112,3 +112,14 @@ th { font-size: .85rem; color: var(--muted); }
 .checkout:has(input[value=paypal]:checked) .card-fields { display: none; }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .price { font-weight: 700; color: var(--text); }
+
+/* Phase 1 gap work: nav badge, closed tag, matches, danger zone */
+.badge { display: inline-block; min-width: 1.3em; padding: 0 .4em; border-radius: 999px; background: var(--danger); color: #fff; font-size: .8rem; font-weight: 700; text-align: center; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tag-closed { background: #fbe3e0; color: var(--danger); }
+.status-cancelled { background: #eef0f6; color: var(--muted); }
+.two-way { background: #dff5ec; color: var(--offer); }
+.danger-zone { border-color: #f0b4ab; }
+.report summary { cursor: pointer; color: var(--muted); }
+.filters { grid-template-columns: 2fr repeat(4, 1fr) auto auto; }
+@media (max-width: 720px) { .filters { grid-template-columns: 1fr 1fr; } }

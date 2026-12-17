@@ -3,8 +3,16 @@ from datetime import date
 
 from flask_wtf import FlaskForm
 from sqlalchemy import func, select
-from wtforms import (BooleanField, DecimalField, PasswordField, RadioField, SelectField, StringField, SubmitField,
-                     TextAreaField)
+from wtforms import (
+    BooleanField,
+    DecimalField,
+    PasswordField,
+    RadioField,
+    SelectField,
+    StringField,
+    SubmitField,
+    TextAreaField,
+)
 from wtforms.validators import DataRequired, Email, EqualTo, Length, NumberRange, Optional, Regexp, ValidationError
 
 from .extensions import db
@@ -21,7 +29,9 @@ class RegisterForm(FlaskForm):
         DataRequired(), Length(3, 40),
         Regexp(r"^[A-Za-z0-9_.-]+$", message="Use letters, numbers, dots, dashes or underscores."),
     ])
+    name = StringField("Full name", validators=[DataRequired(), Length(2, 80)])
     email = StringField("Email", validators=[DataRequired(), Email(), Length(max=120)])
+    city = StringField("City", validators=[DataRequired(), Length(2, 80)])
     password = PasswordField("Password", validators=[DataRequired(), Length(8, 128)])
     confirm = PasswordField("Confirm password", validators=[
         DataRequired(), EqualTo("password", message="Passwords must match."),
@@ -63,7 +73,9 @@ class PostForm(FlaskForm):
 
 class SessionRequestForm(FlaskForm):
     message = TextAreaField("Message", validators=[DataRequired(), Length(5, 500)],
-                            render_kw={"placeholder": "Say hello and suggest a time that works for you."})
+                            render_kw={"placeholder": "Say hello and tell them what you'd like to learn."})
+    proposed_time = StringField("Proposed time", validators=[DataRequired(), Length(3, 100)],
+                                render_kw={"placeholder": "e.g. Saturday afternoon, or 20 Dec 6pm"})
     submit = SubmitField("Send session request")
 
 
@@ -109,3 +121,23 @@ class PaymentForm(FlaskForm):
         except ValidationError:
             return [(self.paypal_email, "Enter the email address of your PayPal account.")]
         return []
+
+
+class ProfileForm(FlaskForm):
+    name = StringField("Full name", validators=[DataRequired(), Length(2, 80)])
+    city = StringField("City", validators=[DataRequired(), Length(2, 80)])
+    bio = TextAreaField("Short bio (optional)", validators=[Optional(), Length(max=500)])
+    skills_offered = StringField("Skills I can teach (optional)", validators=[Optional(), Length(max=300)],
+                                 render_kw={"placeholder": "e.g. Spanish, guitar, Excel"})
+    skills_wanted = StringField("Skills I want to learn (optional)", validators=[Optional(), Length(max=300)])
+    submit = SubmitField("Save profile")
+
+
+class DeleteAccountForm(FlaskForm):
+    password = PasswordField("Confirm with your password", validators=[DataRequired()])
+    submit = SubmitField("Delete my account")
+
+
+class ReportForm(FlaskForm):
+    reason = TextAreaField("Why is this listing inappropriate?", validators=[DataRequired(), Length(5, 500)])
+    submit = SubmitField("Report listing")

@@ -3,7 +3,7 @@ from urllib.parse import urlsplit
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
-from ..forms import LoginForm, RegisterForm
+from ..forms import DeleteAccountForm, LoginForm, ProfileForm, RegisterForm
 from ..services import auth as auth_service
 
 bp = Blueprint("auth", __name__)
@@ -24,9 +24,10 @@ def register():
         return redirect(url_for("main.dashboard"))
     form = RegisterForm()
     if form.validate_on_submit():
-        user = auth_service.register(form.username.data, form.email.data, form.password.data)
+        user = auth_service.register(form.username.data, form.email.data, form.password.data,
+                                     name=form.name.data, city=form.city.data)
         login_user(user)
-        flash(f"Welcome to SkillLoop, {user.username}!", "success")
+        flash(f"Welcome to SkillLoop, {user.display_name}!", "success")
         return redirect(url_for("main.dashboard"))
     return render_template("auth/register.html", form=form)
 
@@ -52,3 +53,28 @@ def logout():
     logout_user()
     flash("Logged out.", "info")
     return redirect(url_for("main.index"))
+
+
+@bp.route("/account", methods=["GET", "POST"])
+@login_required
+def account():
+    form = ProfileForm(obj=current_user)
+    if form.validate_on_submit():
+        auth_service.update_profile(current_user, form.data)
+        flash("Profile saved.", "success")
+        return redirect(url_for("main.profile", username=current_user.username))
+    return render_template("auth/account.html", form=form, delete_form=DeleteAccountForm())
+
+
+@bp.route("/account/delete", methods=["POST"])
+@login_required
+def delete_account():
+    form = DeleteAccountForm()
+    if form.validate_on_submit() and current_user.check_password(form.password.data):
+        user = current_user._get_current_object()
+        logout_user()
+        auth_service.delete_account(user)
+        flash("Your account and all its data have been deleted.", "info")
+        return redirect(url_for("main.index"))
+    flash("Password incorrect. Your account was not deleted.", "danger")
+    return redirect(url_for("auth.account"))

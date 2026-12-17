@@ -5,7 +5,7 @@ from config import Config
 from .extensions import csrf, db, login_manager, migrate
 
 ERROR_TEXT = {
-    400: ("Something was wrong with that request", "The form may have expired. Go back, refresh the page and try again."),
+    400: ("Something was wrong with that request", "The form may have expired. Refresh the page and try again."),
     403: ("You can't do that", "Only the owner of this item can change it."),
     404: ("Page not found", "That page or post doesn't exist, or it has been deleted."),
     500: ("Something went wrong", "An unexpected error happened on our side. Please try again in a moment."),
@@ -30,6 +30,16 @@ def create_app(config_class=Config):
 
     for bp in (main.bp, auth.bp, posts.bp, sessions.bp, payments.bp):
         app.register_blueprint(bp)
+
+    @app.context_processor
+    def nav_counts():
+        """Pending incoming requests for the navigation badge (FR-17)."""
+        from flask_login import current_user
+
+        from .services.sessions import pending_incoming_count
+        if current_user.is_authenticated:
+            return {"pending_count": pending_incoming_count(current_user)}
+        return {"pending_count": 0}
 
     def error_page(error):
         heading, text = ERROR_TEXT.get(error.code, ("Error", error.description))

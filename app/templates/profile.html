@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_macros.html" import member_card, post_card %}
+{% block title %}{{ member.display_name }}{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>{{ member.display_name }}</h1>
+  {{ member_card(member) }}
+  {% if current_user.is_authenticated and current_user.id == member.id %}
+    <a class="btn btn-outline" href="{{ url_for('auth.account') }}">Edit profile</a>
+  {% endif %}
+</section>
+<h2>Open listings</h2>
+<div class="grid">
+  {% for p in listings %}{{ post_card(p) }}{% else %}<p class="muted">{{ member.display_name }} has no open listings right now.</p>{% endfor %}
+</div>
+{% endblock %}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import field %}
+{% from "_macros.html" import field, member_card, post_card %}
 {% block title %}{{ post.title }}{% endblock %}
 {% block content %}
 <article class="panel">
@@ -7,24 +7,29 @@
     <span class="tag tag-{{ post.kind }}">{{ post.kind }}</span>
     <span class="tag">{{ post.category }}</span>
     <span class="tag">{{ post.level }}</span>
+    {% if not post.is_open %}<span class="tag tag-closed">closed</span>{% endif %}
   </div>
   <h1>{{ post.title }}</h1>
-  <p class="meta">Posted by <strong>{{ post.owner.username }}</strong> on {{ post.created_at.strftime('%d %b %Y') }}</p>
+  <p class="meta">Posted by <a href="{{ url_for('main.profile', username=post.owner.username) }}">{{ post.owner.display_name }}</a> on {{ post.created_at.strftime('%d %b %Y') }}</p>
   <p class="description">{{ post.description }}</p>
   <dl class="details">
-    <dt>Mode</dt><dd>{{ post.mode|capitalize }}</dd>
-    <dt>Location</dt><dd>{{ post.location or 'Not specified' }}</dd>
+    <dt>Format</dt><dd>{{ post.mode|capitalize }}</dd>
+    <dt>City</dt><dd>{{ post.location or 'Not specified' }}</dd>
     <dt>Availability</dt><dd>{{ post.availability }}</dd>
     {% if post.kind == 'offer' %}
     <dt>Price</dt><dd>{% if post.price %}${{ post.price }} per session{% else %}Free swap{% endif %}</dd>
     {% endif %}
   </dl>
 
-  {% if current_user.is_authenticated and current_user.id == post.user_id %}
+  {% if is_owner %}
     <div class="actions">
       <a class="btn btn-outline" href="{{ url_for('posts.edit', post_id=post.id) }}">Edit</a>
+      <form method="post" action="{{ url_for('posts.toggle', post_id=post.id, action='reopen' if not post.is_open else 'close') }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-outline" type="submit">{{ 'Reopen' if not post.is_open else 'Close' }} listing</button>
+      </form>
       <form method="post" action="{{ url_for('posts.delete', post_id=post.id) }}" class="inline"
-            onsubmit="return confirm('Delete this post?');">
+            onsubmit="return confirm('Delete this listing and all its requests?');">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="btn btn-danger" type="submit">Delete</button>
       </form>
@@ -34,16 +39,42 @@
 
 {% if can_request %}
   <section class="panel">
-    <h2>Request a session with {{ post.owner.username }}</h2>
+    <h2>Request a session with {{ post.owner.display_name }}</h2>
+    <p class="muted">Your e-mail address is shared with {{ post.owner.display_name }} only if they accept.</p>
     <form method="post" action="{{ url_for('sessions.create', post_id=post.id) }}" novalidate>
       {{ form.hidden_tag() }}
       {{ field(form.message, rows=4) }}
+      {{ field(form.proposed_time) }}
       {{ form.submit(class='btn') }}
     </form>
   </section>
-{% elif current_user.is_authenticated and current_user.id != post.user_id %}
-  <p class="muted">You have a pending session request for this post. Track it on your <a href="{{ url_for('main.dashboard') }}">dashboard</a>.</p>
+{% elif has_pending %}
+  <p class="muted">You have a pending session request for this listing. Track it on your <a href="{{ url_for('main.dashboard') }}">dashboard</a>.</p>
+{% elif not post.is_open and not is_owner %}
+  <p class="muted">This listing is closed and doesn't take new requests.</p>
 {% elif not current_user.is_authenticated %}
   <p class="muted"><a href="{{ url_for('auth.login', next=request.path) }}">Log in</a> to request a session.</p>
+{% endif %}
+
+<section class="panel">
+  <h2>About {{ post.owner.display_name }}</h2>
+  {{ member_card(post.owner) }}
+  {% if other_posts %}
+    <h3>Other listings by {{ post.owner.display_name }}</h3>
+    <div class="grid">{% for p in other_posts %}{{ post_card(p) }}{% endfor %}</div>
+  {% endif %}
+</section>
+
+{% if can_report %}
+  <details class="panel report">
+    <summary>Report this listing</summary>
+    <form method="post" action="{{ url_for('posts.report', post_id=post.id) }}" novalidate>
+      {{ report_form.hidden_tag() }}
+      {{ field(report_form.reason, rows=3) }}
+      {{ report_form.submit(class='btn btn-danger') }}
+    </form>
+  </details>
+{% elif current_user.is_authenticated and not is_owner %}
+  <p class="muted">You reported this listing.</p>
 {% endif %}
 {% endblock %}

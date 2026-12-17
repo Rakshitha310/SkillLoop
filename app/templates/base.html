@@ -13,11 +13,12 @@
       <div class="nav-links">
         <a href="{{ url_for('posts.browse') }}">Browse</a>
         {% if current_user.is_authenticated %}
-          <a href="{{ url_for('main.dashboard') }}">Dashboard</a>
-          <a class="btn btn-small" href="{{ url_for('posts.new') }}">New post</a>
+          <a href="{{ url_for('main.dashboard') }}">Dashboard{% if pending_count %} <span class="badge" title="Pending requests waiting for you">{{ pending_count }}<span class="visually-hidden"> pending requests</span></span>{% endif %}</a>
+          <a href="{{ url_for('auth.account') }}">Profile</a>
+          <a class="btn btn-small" href="{{ url_for('posts.new') }}">New listing</a>
           <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="link-button" type="submit">Log out ({{ current_user.username }})</button>
+            <button class="link-button" type="submit">Log out ({{ current_user.display_name }})</button>
           </form>
         {% else %}
           <a href="{{ url_for('auth.login') }}">Log in</a>

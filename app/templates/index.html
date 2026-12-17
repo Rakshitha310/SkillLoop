@@ -13,6 +13,6 @@
 
 <h2>Latest posts</h2>
 <div class="grid">
-  {% for post in posts %}{{ post_card(post) }}{% else %}<p class="muted">No posts yet. Be the first!</p>{% endfor %}
+  {% for post in posts %}{{ post_card(post) }}{% else %}<p class="muted">No listings yet. <a href="{{ url_for('posts.new') }}">Create the first one</a>.</p>{% endfor %}
 </div>
 {% endblock %}

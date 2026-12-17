@@ -20,11 +20,12 @@ class Config:
     REMEMBER_COOKIE_SAMESITE = "Lax"
     # Vercel sets VERCEL=1 and serves over HTTPS only, so cookies can be marked Secure there.
     SESSION_COOKIE_SECURE = REMEMBER_COOKIE_SECURE = bool(os.environ.get("VERCEL"))
-    POSTS_PER_PAGE = 9
+    POSTS_PER_PAGE = 12
 
 
 class TestConfig(Config):
     TESTING = True
     SECRET_KEY = "test-only"
-    SQLALCHEMY_DATABASE_URI = "sqlite://"
+    # CI points this at a PostgreSQL service container; locally the tests fall back to in-memory SQLite.
+    SQLALCHEMY_DATABASE_URI = database_url(os.environ.get("TEST_DATABASE_URL")) or "sqlite://"
     WTF_CSRF_ENABLED = False
